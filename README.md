@@ -17,6 +17,11 @@ If you are licensing private code as AI training data, or answering due-diligenc
 
 This skill answers the first five from the repos themselves and gives you a checklist for the rest. The full field list, with the reason buyers ask for each, is in [`skills/repo-metadata/reference/metadata-fields.md`](skills/repo-metadata/reference/metadata-fields.md).
 
+## Two modes
+
+- **Quick inventory** (`collect_repo_metadata.py`): one command over a folder of repos, producing a readable `summary.md` plus CSV and JSON. Good for a first conversation with a buyer.
+- **Detailed metrics** (`reference/full-metrics-spec.md`): the 32-field per-repository `repo_metrics.json` some buyers require: logical and raw LOC, dependency, public and auto-generated LOC, duplication, PR review and CI coverage, deployment, monitoring, tests, docstrings, README quality, ticket links, token count and activity dates. Run by an agent with the helper scripts `repo_evidence.py` and `check_repo_metrics.py`. Ask your agent: *"Use the repo-metadata skill to produce repo_metrics.json for the acme org on GitHub."*
+
 ## Use it as a script
 
 Requires Python 3.9+ and git. `--github` also needs the [GitHub CLI](https://cli.github.com/) logged in.

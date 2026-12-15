@@ -1,6 +1,6 @@
 ---
 name: repo-metadata
-description: Build a metadata inventory of a company's code repositories (lines of code, languages, commit history, contributors, pull requests, AI-assisted share, generated and vendored files, secrets risk) for licensing code as AI training data or for due diligence. Use when someone wants to describe, value or license their codebases, asks "what metadata do buyers need", or wants a repo inventory without sharing source code.
+description: Build a metadata inventory of a company's code repositories (lines of code, languages, commit history, contributors, pull requests, AI-assisted share, generated and vendored files, secrets risk), or the detailed 32-field per-repo metrics JSON buyers request (logical LOC, duplication, PR review and CI coverage, deployment, monitoring, tests, docstrings, ticket links, token count), for licensing code as AI training data or for due diligence. Use when someone wants to describe, value or license their codebases, asks "what metadata do buyers need", needs a repo_metrics.json, or wants a repo inventory without sharing source code.
 ---
 
 # Repo metadata inventory
@@ -34,6 +34,17 @@ The script reads git history and file names and sizes on the user's own machine.
 
 5. **Assemble the package** the buyer sees: `summary.md` (or `--anonymise` output) plus the owner answers. Field definitions are in `reference/metadata-fields.md`. Point out gaps buyers will ask about: few pull requests, short history, a high AI co-author share, compiler listings counted as code, open-source licence files, tracked `.env` files or possible secrets.
 
+## Detailed mode: the 32-field metrics JSON
+
+Some buyers ask for a fixed per-repository schema rather than a summary: raw and logical LOC, dependency, public and auto-generated LOC, duplication ratio, fork status, languages, commits, contributors, merged and reviewed PRs, CI checks on PRs, deployment, monitoring, tests, containers, visibility history, docstring ratio, README quality, issue tracking, function length, token count, first and last commit dates, active months and ticket-linked commit ratio.
+
+When the user asks for this, or for `repo_metrics.json`, follow `reference/full-metrics-spec.md` exactly. It defines all 32 fields, the hard rules and the output format. Two helper scripts ship with this skill:
+
+- `scripts/repo_evidence.py`: per-repo evidence for CI checks, deployment and monitoring, plus source-file counts, commit dates, active months and ticket links. Read-only GET requests to the code host's own API (GitHub, GitLab or Bitbucket Cloud); `--no-api` for git-only. `--list-repos ORG --host github|gitlab|bitbucket` lists an organisation's repositories.
+- `scripts/check_repo_metrics.py repo_metrics.json`: validates the finished JSON. Fix every ERROR and re-run until it reports 0 errors.
+
+This mode needs full clones and tools such as `scc` and `jscpd`; it takes longer than the quick inventory. Use subagents per repository when available. Before the JSON leaves the company, offer to replace `repo_name` with neutral IDs and strip company, client and product names from `description` and `measurement_notes`.
+
 ## Reading the numbers honestly
 
 - **Lines of own code** are non-blank lines in tracked source files, excluding vendored folders (`node_modules`, `vendor`, `dist` ...), lock files, minified files and compiled output. They are not a measure of quality.
@@ -47,4 +58,5 @@ The script reads git history and file names and sizes on the user's own machine.
 
 - Never upload, paste or summarise source code while using this skill.
 - Never write out author names or emails; contributors are hashed in memory and only counted.
-- Before the user shares output externally, suggest `--anonymise` if the repo names reveal the company or its clients.
+- Before the user shares output externally, suggest `--anonymise` (quick inventory) or neutral `repo_name` IDs and cleaned `description` text (detailed JSON) if names reveal the company or its clients.
+- The detailed mode's scripts only send read-only GET requests to the code host's API, using the user's own token. Nothing is uploaded anywhere else.
