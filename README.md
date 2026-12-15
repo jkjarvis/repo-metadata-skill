@@ -57,7 +57,7 @@ Then ask: *"Build a metadata inventory of the repos in ~/code for a licensing co
 - **Generated or compiled files:** compiler listings (`.lst`), object files, minified bundles. In legacy code, listings can outnumber real source many times over, and buyers reject totals that include them.
 - **AI co-author share:** commits whose message has a `Co-authored-by:` trailer naming an AI tool. Untagged AI-assisted code is invisible, so this is a floor, not a total.
 - **Contributors:** distinct commit emails, bots excluded. They are hashed in memory and never written out.
-- **Possible secrets:** pattern matches for common keys and tokens. A non-zero count means "check before sharing".
+- **Possible secrets:** pattern matches for common keys and tokens in code, plus tracked `.env`, `.pem` and `.key` files. A non-zero count means "check before sharing".
 
 ## About
 

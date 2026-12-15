@@ -30,7 +30,7 @@ from pathlib import Path
 LANG = {
     # modern
     ".py": "Python", ".ipynb": "Jupyter", ".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "JavaScript",
-    ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript", ".java": "Java", ".kt": "Kotlin",
+    ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript", ".mts": "TypeScript", ".cts": "TypeScript", ".java": "Java", ".kt": "Kotlin",
     ".kts": "Kotlin", ".scala": "Scala", ".go": "Go", ".rs": "Rust", ".rb": "Ruby", ".php": "PHP",
     ".cs": "C#", ".fs": "F#", ".vb": "Visual Basic", ".c": "C", ".h": "C/C++ header", ".cc": "C++",
     ".cpp": "C++", ".cxx": "C++", ".hpp": "C++ header", ".m": "Objective-C", ".mm": "Objective-C++",
@@ -81,6 +81,7 @@ SECRET_PATTERNS = [
     re.compile(rb"\bsk_live_[A-Za-z0-9]{20,}"),                        # Stripe live key
     re.compile(rb"\bAIza[0-9A-Za-z_-]{35}\b"),                         # Google API key
 ]
+KEY_FILE_EXT = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".ppk", ".asc", ".gpg"}
 EMAIL_RE = re.compile(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 CHATGPT_RELEASE = dt.date(2022, 11, 30)
 MAX_SCAN_BYTES = 2_000_000  # skip reading files larger than this for line counts / scans
@@ -211,7 +212,7 @@ def file_stats(repo: Path, scan_secrets: bool, use_git: bool = True) -> dict:
     build = set()
     ci = False
     oss_license = ""
-    secrets = emails_in_code = env_files = 0
+    secrets = emails_in_code = env_files = key_files = 0
     other_ext = Counter()
     total_bytes = 0
     for f in files:
@@ -237,6 +238,8 @@ def file_stats(repo: Path, scan_secrets: bool, use_git: bool = True) -> dict:
                 pass
         if base == ".env" or base.startswith(".env."):
             env_files += 1
+        if ext in KEY_FILE_EXT or base in {"id_rsa", "id_ed25519", "id_dsa"}:
+            key_files += 1
         if base in LOCK_FILES:
             lock_files += 1
             continue
@@ -257,6 +260,11 @@ def file_stats(repo: Path, scan_secrets: bool, use_git: bool = True) -> dict:
                 data = b""
             if b"\0" in data[:4096]:
                 data = b""
+        if ext in LANG and data and len(data) / max(data.count(b"\n"), 1) > 400:
+            # one huge line (embedded wasm/base64, bundled output): treat as generated, not own code
+            generated_files += 1
+            generated_bytes += size
+            continue
         if ext in LANG:
             n = count_lines(data)
             lang = LANG[ext]
@@ -291,7 +299,7 @@ def file_stats(repo: Path, scan_secrets: bool, use_git: bool = True) -> dict:
         "lock_files": lock_files, "submodules": submodules,
         "open_source_license_file": oss_license,
         "possible_secrets": secrets if scan_secrets else "", "emails_in_code": emails_in_code if scan_secrets else "",
-        "env_files_tracked": env_files,
+        "env_files_tracked": env_files, "key_or_cert_files_tracked": key_files,
         "other_file_types": "; ".join(f"{e} {n}" for e, n in other_ext.most_common(8)),
         "_lang_lines": dict(lang_lines), "_lang_files": dict(lang_files),
     }
@@ -389,7 +397,8 @@ def write_outputs(rows: list[dict], out: Path, bar: dict, anonymise: bool) -> No
         lines.append(f"| {r['repo']} | {r.get('primary_language','')} | {r.get('code_lines',0):,} | {r.get('commits_non_merge',0):,} | "
                      f"{r.get('contributors',0)} | {r.get('first_commit','')} to {r.get('last_commit','')} | {r.get('years_of_history',0)} | "
                      f"{r.get('ai_coauthor_share',0):.0%} | {r.get('prs_merged','-')} | {'yes' if r.get('meets_bar') else ''} |")
-    flags = [r for r in public if r.get("possible_secrets") or r.get("env_files_tracked") or r.get("open_source_license_file") not in ("", "custom/proprietary")]
+    flags = [r for r in public if r.get("possible_secrets") or r.get("env_files_tracked") or r.get("key_or_cert_files_tracked")
+             or r.get("open_source_license_file") not in ("", "custom/proprietary")]
     if flags:
         lines += ["", "## Check before sharing anything", ""]
         for r in flags:
@@ -398,6 +407,8 @@ def write_outputs(rows: list[dict], out: Path, bar: dict, anonymise: bool) -> No
                 bits.append(f"{r['possible_secrets']} possible secrets (keys/tokens)")
             if r.get("env_files_tracked"):
                 bits.append(f"{r['env_files_tracked']} .env file(s) tracked")
+            if r.get("key_or_cert_files_tracked"):
+                bits.append(f"{r['key_or_cert_files_tracked']} key or certificate file(s) tracked (.pem, .key ...)")
             if r.get("open_source_license_file") not in ("", "custom/proprietary"):
                 bits.append(f"open-source licence file: {r['open_source_license_file']}")
             lines.append(f"- {r['repo']}: " + "; ".join(bits))

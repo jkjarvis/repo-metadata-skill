@@ -8,7 +8,7 @@ These are the fields AI labs, data marketplaces and brokers asked for in real co
 |---|---|---|
 | `code_lines`, `languages`, `primary_language` | Non-blank lines of tracked source, by language | Price is often quoted per million lines, by language |
 | `code_files` | Source files counted | "How many programs?" (COBOL, Fortran) |
-| `generated_or_compiled_files`, `generated_mb` | Compiler listings, object files, minified bundles | Buyers re-count and reject totals that include listings or build output |
+| `generated_or_compiled_files`, `generated_mb` | Compiler listings, object files, minified bundles, and source files that are one huge line (embedded base64 or wasm) | Buyers re-count and reject totals that include listings or build output |
 | `vendored_files`, `vendored_mb`, `lock_files` | Third-party code inside the repo | Only first-party code can be licensed |
 | `commits_non_merge`, `merge_commits` | Commit counts across all branches | Size of the change history, the part models learn from |
 | `first_commit`, `last_commit`, `years_of_history`, `active_months` | Span and density of development | Long, steady history is worth more than a one-off import |
@@ -20,7 +20,7 @@ These are the fields AI labs, data marketplaces and brokers asked for in real co
 | `doc_files`, `doc_lines` | Documentation present | Specs and docs raise value |
 | `build_files`, `ci` | Build scripts and CI | Shows the code builds; buyers ask for build scripts |
 | `open_source_license_file` | An OSS licence file was found | Open-source code is not exclusive or proprietary data |
-| `possible_secrets`, `emails_in_code`, `env_files_tracked` | Pattern counts for keys, tokens, emails, `.env` files | Must be cleaned before any sample goes out |
+| `possible_secrets`, `emails_in_code`, `env_files_tracked`, `key_or_cert_files_tracked` | Pattern counts for keys, tokens and emails in code; tracked `.env`, `.pem`, `.key` and similar files | Must be cleaned before any sample goes out |
 | `prs_total`, `prs_merged` (`--github`) | Pull request counts | Some buyers pay per repo with 1,000+ merged PRs |
 | `pr_sample_with_description`, `pr_sample_with_review`, `pr_sample_review_threads_avg` (`--github`) | Share of recent merged PRs with a description and with reviews | PR descriptions and review comments are valuable training signal |
 | `issues`, `releases`, `github_private`, `github_fork` (`--github`) | Issue tracker and repo status | Forks and public repos are worth less |
